@@ -1,132 +1,74 @@
-# 🛒 ShopSense AI — AI Shopping Assistant
+# ShopSense AI
 
-Ask it about any product and it comes back with a straight answer: **buy it, wait, or skip it.**
+AI-powered product evaluation and price-decision assistant built with **FastAPI**, **Google Gemini**, and a **carbon-glass HUD web interface**.
 
-- **Compares prices** across the retailers for your region, with a bar chart and a fair-price reference line
-- **Summarises reviews** into real pros, cons and recurring red flags
-- **Finds better alternatives** ranked by how well each one replaces your pick
-- **Tells you if it's worth buying** — a value score, a verdict, and advice on *when* to buy
-- Runs on **Google Gemini**, with a live-progress web UI (animated gauges, charts, motion graphics)
+Enter a product name (and optional product link) to compare retailer pricing against an estimated fair-value benchmark, review pros, cons, and risk flags, explore alternatives, and get a clear **BUY**, **WAIT**, or **SKIP** call.
 
 ---
 
-## Quick start
+## Key Capabilities
 
-```bash
-# 1. install
+- **Multi-Retailer Price & Fair-Value Comparison:** Compares prices across regional stores alongside a fair-price benchmark and price-delta indicators (`vs fair`).
+- **Review Synthesis:** Summarizes sentiment, recurring pros and cons, and potential red flags in concise bullets.
+- **Alternative Suggestions:** Highlights competing options with pricing and trade-offs.
+- **Live Streaming Progress (SSE):** Streams pipeline stages (`scrape`, `search`, `reviews`, `verdict`) to the browser in real time.
+- **Resilient Fallback & Caching:** Includes `503` high-demand retry handling, model fallback ordering, DuckDuckGo HTML fallback search, URL slug fallback lookup, and a 15-minute in-memory cache with cache hit/store logs.
+- **One-Click Summary Copy:** Copy a concise product verdict and fair-price summary directly from the result card.
+
+---
+
+## Project Structure
+
+- `main.py` — FastAPI server, `/api/analyze`, `/api/analyze/stream` (SSE), and `/api/health`
+- `assistant.py` — Gemini client, Pydantic schemas, scraping/search fallbacks, caching, and analysis logic
+- `cli.py` — Command-line runner for terminal checks
+- `static/index.html` — HUD page layout
+- `static/styles.css` — Carbon-glass theme, bento panels, meters, and motion
+- `static/app.js` — SSE stream handler, result renderer, score meters, and copy-summary action
+- `run.bat` — Windows startup script
+- `requirements.txt` — Python dependencies
+- `.env` — Local API key and runtime settings (gitignored)
+
+---
+
+## Quick Start
+
+### 1. Install Dependencies
 py -m pip install -r requirements.txt
 
-# 2. add your key  (get one free at https://aistudio.google.com/apikey)
-copy .env.example .env      #  then paste your key into GEMINI_API_KEY
+### 2. Configure Environment Variables
+Create a `.env` file in the project root (never commit `.env` to Git):
 
-# 3. run
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+HOST=127.0.0.1
+PORT=8000
+
+If `GEMINI_API_KEY` is not set, the app can still serve demo data so you can inspect the interface.
+
+### 3. Run the Web App
 py main.py
-```
 
-The browser opens on **http://127.0.0.1:8000** automatically.
+Or double-click `run.bat` on Windows. By default, the server starts at `http://127.0.0.1:8000`.
 
-On Windows you can just double-click **`run.bat`**.
-
-### Terminal version
-
-```bash
+### CLI Usage
 py cli.py "Sony WH-1000XM5" --region IN
-py cli.py "iPhone 16 Pro" --url https://www.amazon.in/dp/XXXXXXX --region IN
-```
+py cli.py "iPhone 16 Pro" --url "https://www.amazon.in/dp/..." --region IN
 
 ---
 
-## Files
+## Supported Regions
 
-| File | What it does |
-|---|---|
-| `assistant.py` | The engine — Gemini calls, the response schema, price research, review scraping |
-| `main.py` | FastAPI web server + the SSE progress stream |
-| `cli.py` | Same analysis, printed in the terminal |
-| `static/index.html` | The page |
-| `static/styles.css` | The dark-neon visual system, animations, chart styles |
-| `static/app.js` | Particles, live progress, chart rendering, gauges, confetti |
-| `.env` | Your API key and model (never commit this) |
+- **IN** (India) — `INR` (`₹`)
+- **US** (United States) — `USD` (`$`)
+- **UK** (United Kingdom) — `GBP` (`£`)
+- **EU** (Europe) — `EUR` (`€`)
+- **AE** (UAE) — `AED` (`AED `)
 
 ---
 
-## How the analysis works
+## Notes & Limitations
 
-Gemini cannot use Google Search grounding **and** a forced JSON schema in the same
-call, so the pipeline is two passes:
-
-```
-scrape_reviews(url)     optional — reads a product page you paste in
-        ↓
-research_product()      pass 1: gather prices / reviews / rivals  (grounded if allowed)
-        ↓
-analyze_product()       pass 2: force the notes into the ProductAnalysis schema
-        ↓
-ProductAnalysis         typed object → JSON → the UI
-```
-
-Everything the UI shows is a field on `ProductAnalysis` in `assistant.py`. Add a
-field there and it flows straight through the API; then render it in `app.js`.
-
----
-
-## Configuration
-
-`.env`:
-
-| Key | Default | Notes |
-|---|---|---|
-| `GEMINI_API_KEY` | — | required for real results |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | large free allowance; see quotas below |
-| `HOST` / `PORT` | `127.0.0.1` / `8000` | web server |
-
-### Free-tier quotas — read this before you hit a 429
-
-Google meters each model separately, and the numbers are small:
-
-| Model | Free tier | Use it when |
-|---|---|---|
-| `gemini-3.5-flash-lite` | large daily allowance | **default** — plenty for everyday use |
-| `gemini-3.5-flash` | **~20 requests/day** | you want the sharpest analysis and will ration it |
-| `gemini-2.0-flash`, `gemini-2.5-flash` | **0 / retired** | never — free keys cannot call these |
-| Google Search grounding | **0 on free keys** | needs billing enabled |
-
-**One analysis = one Gemini request** when grounding is unavailable (the usual free-key
-case), so a free key goes a long way on the lite model.
-
-**Model fallback.** If a model is retired (404), granted `limit: 0`, or has spent its
-daily allowance, `_generate()` remembers that and stops calling it for the rest of the
-process, then moves down `FALLBACK_MODELS`. A *per-minute* burst limit is treated
-differently — it waits out the `retryDelay` and retries rather than giving up. When
-nothing is left, you get one readable sentence telling you what to do, not a wall of
-JSON.
-
-**Regions.** `IN / US / UK / EU / AE` — each sets the currency and the retailer list
-Gemini is told to price against. Add more in the `REGIONS` dict.
-
-**No key?** The app still runs and serves a demo payload so you can see the UI.
-
----
-
-## Known limits
-
-- **Google Search grounding is not granted on free API tiers.** Without it, prices
-  come from the model's training data and can be out of date — the UI labels this
-  honestly with a **"Model knowledge"** chip instead of **"Live web prices"**, and
-  lists its sources when grounding did work. Pasting a product link into the
-  *Product link* field gives it real current page text to work from. The app tries
-  grounding once per run; after that it stops asking, so no request is wasted.
-- Prices are AI-gathered. Always confirm on the retailer's own page before buying.
-- Scraping is deliberately simple (`requests` + BeautifulSoup); sites that render
-  prices with JavaScript or block bots will return nothing, and the app degrades
-  gracefully rather than erroring.
-
----
-
-## Accessibility & design notes
-
-- Chart colours come from a CVD-validated palette: one blue series, status green for
-  the best price, status amber for the fair-price reference. Never colour alone —
-  the best price also carries a ✓ **BEST** label, and every bar is directly labelled.
-- A **table view** of the price data is one click away for screen readers and print.
-- All motion is disabled under `prefers-reduced-motion`.
+- **Verify Before Buying:** Prices, availability, promotions, and review summaries are AI-generated or gathered from web snippets/model knowledge and may change or be approximate. Always confirm final pricing and stock on the retailer's site.
+- **Scraping & Search Fallbacks:** Some e-commerce sites block automated requests or rely heavily on client-side rendering. When direct scraping is sparse or blocked, `scrape_reviews()` falls back to URL-derived search context, and `web_search_fallback()` uses DuckDuckGo HTML search when live search grounding is unavailable.
+- **Security:** Keep `.env` and `.venv/` excluded via `.gitignore`, and never hardcode API keys or personal data in source files.
