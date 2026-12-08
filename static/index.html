@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopSense AI — Smart AI Shopping Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.0" />
+  <script src="/static/app.js?v=3.0" defer></script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-violet"></div>
+    <div class="orb orb-cyan"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <header class="navbar">
+    <a class="logo" href="#top">
+      <span class="logo-mark">◆</span>
+      <span class="logo-text">ShopSense <span class="logo-accent">AI</span></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#how-it-works">How it works</a>
+      <a href="#searchConsole">Analyse</a>
+    </nav>
+  </header>
+
+  <main id="top" class="page-shell">
+    <section id="searchConsole" class="hero-section">
+      <div class="eyebrow-pill">
+        <span class="pulse-dot"></span>
+        <span>PRICE INTELLIGENCE · REVIEW SYNTHESIS · BUY VERDICT</span>
+      </div>
+
+      <h1 class="hero-title">
+        Stop guessing.<br />
+        Know if it’s <span class="gradient-text">worth buying.</span>
+      </h1>
+
+      <p class="hero-description">
+        One query compares prices across retailers, distills real customer feedback,
+        surfaces smarter rivals, and gives a straight call —
+        <strong>buy now, wait for a drop, or skip.</strong>
+      </p>
+
+      <div class="search-console">
+        <div class="input-row">
+          <div class="input-shell">
+            <span class="input-icon">⌕</span>
+            <input
+              type="text"
+              id="productInput"
+              placeholder="Search any product — e.g. iPhone 16 Pro, Sony XM5, OLED TV..."
+              autocomplete="off"
+            />
+          </div>
+          <button id="analyseBtn" class="btn-primary" type="button">
+            <span class="btn-label">Analyse</span>
+            <span class="arrow">→</span>
+          </button>
+        </div>
+
+        <div class="meta-grid">
+          <div class="field">
+            <label for="urlInput">Product URL <span>(optional — boosts accuracy)</span></label>
+            <input
+              type="text"
+              id="urlInput"
+              placeholder="https://www.amazon.in/dp/..."
+            />
+          </div>
+          <div class="field">
+            <label for="regionSelect">Market &amp; Currency</label>
+            <select id="regionSelect">
+              <option value="IN" selected>IN · India (₹)</option>
+              <option value="US">US · United States ($)</option>
+              <option value="UK">UK · United Kingdom (£)</option>
+              <option value="EU">EU · Europe (€)</option>
+              <option value="AE">AE · UAE (AED)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="quick-try">
+          <span class="quick-label">Quick test:</span>
+          <button class="tag" type="button">iPhone 16 Pro</button>
+          <button class="tag" type="button">Dyson V15 Detect</button>
+          <button class="tag" type="button">Samsung 55" QLED TV</button>
+          <button class="tag" type="button">Nothing Phone 3</button>
+          <button class="tag" type="button">Air purifier under 20000</button>
+        </div>
+      </div>
+
+      <div id="how-it-works" class="stats-strip">
+        <div class="stat-chip">
+          <span class="stat-num">01</span>
+          <span>Multi-store price scan</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-num">02</span>
+          <span>Pros, cons &amp; defect flags</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-num">03</span>
+          <span>Fair value benchmark</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-num">04</span>
+          <span>BUY / WAIT / SKIP verdict</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="resultsContainer" class="results-section" aria-live="polite"></section>
+  </main>
+
+  <footer class="footer-note">
+    ShopSense AI · Market figures and review summaries are AI-assisted estimates — verify final checkout price and stock with the retailer.
+  </footer>
+</body>
+</html>
